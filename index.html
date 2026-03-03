@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <title>PokeGrade AI - Official Certificate</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root { --pk-yellow: #ffcb05; --pk-blue: #2a75bb; --gold: #d4af37; }
+        body { font-family: 'Verdana', sans-serif; background: #121212; color: white; display: flex; flex-direction: column; align-items: center; padding: 20px; }
+        
+        /* BOX CERTIFICATO */
+        #certificate {
+            width: 420px; background: #1a1a1a;
+            border: 8px solid #333; border-radius: 15px; padding: 20px;
+            box-shadow: 0 0 30px rgba(0,0,0,1);
+            position: relative; border-top: 15px solid var(--pk-yellow);
+        }
+        
+        /* HEADER CERTIFICATO */
+        .cert-header { text-align: center; border-bottom: 2px solid #444; margin-bottom: 15px; padding-bottom: 10px; }
+        .cert-header h1 { margin: 0; font-size: 1.8rem; color: var(--pk-yellow); font-style: italic; }
+        .cert-info { display: flex; justify-content: space-between; font-size: 0.65rem; color: #888; margin-top: 5px; text-transform: uppercase; }
+
+        /* NOME CARTA DINAMICO */
+        #display-card-name { 
+            text-align: center; font-size: 1.2rem; font-weight: bold; 
+            color: white; margin-bottom: 10px; min-height: 1.5rem;
+        }
+
+        .card-preview-container { 
+            width: 100%; height: 420px; background: #000; border: 1px solid #444; 
+            border-radius: 5px; display: flex; align-items: center; justify-content: center; overflow: hidden; margin-bottom: 15px;
+        }
+        #previewImg { width: 100%; height: 100%; object-fit: cover; }
+
+        /* GRIGLIA VOTI */
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 15px; }
+        .stat-item { background: #252525; padding: 8px; border-radius: 5px; border-bottom: 2px solid var(--pk-blue); }
+        .stat-item label { font-size: 0.6rem; color: #777; display: block; }
+        .stat-item span { font-size: 1rem; font-weight: bold; color: white; }
+
+        /* VOTO FINALE */
+        .final-grade-wrap { 
+            display: flex; align-items: center; justify-content: space-between;
+            background: linear-gradient(to right, #222, #333); 
+            padding: 10px 20px; border-radius: 8px; border: 1px solid var(--gold);
+        }
+        .final-score { font-size: 3.5rem; font-weight: 900; color: var(--pk-yellow); text-shadow: 2px 2px 0 #000; }
+        .final-label { text-align: left; font-size: 0.8rem; line-height: 1; }
+        .final-label b { display: block; font-size: 1.1rem; color: var(--gold); }
+
+        /* UI CONTROLLI */
+        .ui-panel { width: 420px; margin-top: 20px; background: #222; padding: 20px; border-radius: 10px; border: 1px solid #444; }
+        input, button { width: 100%; padding: 10px; margin-bottom: 10px; border-radius: 5px; border: 1px solid #444; background: #333; color: white; box-sizing: border-box; }
+        .btn-dl { background: #28a745; border: none; font-weight: bold; color: white; cursor: pointer; font-size: 1rem; }
+        .btn-dl:hover { background: #218838; }
+    </style>
+</head>
+<body>
+
+    <div id="certificate">
+        <div class="cert-header">
+            <h1>PokeGrade AI</h1>
+            <div class="cert-info">
+                <span>Date: <b id="cert-date">--/--/----</b></span>
+                <span>Cert No: <b id="cert-id">#000000</b></span>
+            </div>
+        </div>
+
+        <div id="display-card-name">NOME CARTA POKÉMON</div>
+
+        <div class="card-preview-container">
+            <img id="previewImg" src="https://via.placeholder.com/300x420?text=Anteprima+Carta" alt="Card Preview">
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-item"><label>SURFACE</label><span id="stat-surface">10.0</span></div>
+            <div class="stat-item"><label>CORNERS</label><span id="stat-corners">10.0</span></div>
+            <div class="stat-item"><label>CENTERING</label><span id="stat-centering">10.0</span></div>
+            <div class="stat-item"><label>EDGES</label><span id="stat-edges">10.0</span></div>
+        </div>
+
+        <div class="final-grade-wrap">
+            <div class="final-label">OFFICIAL<b>FINAL GRADE</b></div>
+            <div class="final-score" id="final-total">10.0</div>
+        </div>
+    </div>
+
+    <div class="ui-panel">
+        <input type="text" id="inputName" placeholder="Scrivi il nome del Pokémon..." oninput="updateName()">
+        <input type="file" id="fileInput" accept="image/*">
+        
+        <div style="display:flex; gap:10px;">
+            <input type="number" id="s1" placeholder="Graffi..." oninput="calculate()">
+            <input type="number" id="a1" placeholder="Angoli..." oninput="calculate()">
+        </div>
+
+        <button class="btn-dl" onclick="downloadCertificate()">⬇ SCARICA CERTIFICATO PNG</button>
+        <button onclick="location.reload()" style="background:#555; color:white; border:none; padding:10px; width:100%; border-radius:5px; cursor:pointer;">NUOVA SCANSIONE</button>
+    </div>
+
+<script>
+// Funzione Data e ID
+function setupCert() {
+    const today = new Date();
+    const dateStr = today.toLocaleDateString('it-IT');
+    document.getElementById('cert-date').innerText = dateStr;
+    
+    const randomId = Math.floor(100000 + Math.random() * 900000);
+    document.getElementById('cert-id').innerText = "#" + randomId;
+}
+
+function updateName() {
+    const name = document.getElementById('inputName').value;
+    document.getElementById('display-card-name').innerText = name.toUpperCase() || "NOME CARTA POKÉMON";
+}
+
+document.getElementById('fileInput').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    const reader = new FileReader();
+    reader.onload = function(event) {
+        document.getElementById('previewImg').src = event.target.result;
+        setupCert(); // Genera data e ID al caricamento
+        calculate();
+    }
+    reader.readAsDataURL(file);
+});
+
+function calculate() {
+    let s_pen = (document.getElementById('s1').value || 0) * 0.5;
+    let a_pen = (document.getElementById('a1').value || 0) * 0.5;
+    
+    let surf = Math.max(1, 10 - s_pen).toFixed(1);
+    let corn = Math.max(1, 10 - a_pen).toFixed(1);
+    let cent = (Math.random() * (10 - 9.0) + 9.0).toFixed(1); // Simulazione AI centratura
+    
+    document.getElementById('stat-surface').innerText = surf;
+    document.getElementById('stat-corners').innerText = corn;
+    document.getElementById('stat-centering').innerText = cent;
+    
+    let final = (parseFloat(surf) + parseFloat(corn) + parseFloat(cent) + 10) / 4;
+    document.getElementById('final-total').innerText = final.toFixed(1);
+}
+
+function downloadCertificate() {
+    const cert = document.getElementById('certificate');
+    html2canvas(cert, { scale: 3 }).then(canvas => {
+        const link = document.createElement('a');
+        link.download = 'PokeGrade-Cert-' + document.getElementById('cert-id').innerText + '.png';
+        link.href = canvas.toDataURL();
+        link.click();
+    });
+}
+</script>
+
+</body>
+</html>
